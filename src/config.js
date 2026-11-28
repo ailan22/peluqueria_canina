@@ -29,6 +29,11 @@ export const CONFIG = {
     "2026-12-25": "Navidad",
     "2027-01-01": "Año Nuevo",
   },
+  // Horarios que se sacan temporalmente entre dos fechas (inclusive, YYYY-MM-DD),
+  // para cualquier día de la semana. Las reservas ya hechas en esos horarios se mantienen.
+  excludedSlots: [
+    { from: "2026-11-28", to: "2027-01-31", times: ["12:30"] },
+  ],
   // Anticipación mínima para reservar por la web. Los horarios libres que empiezan
   // antes de esto no se pueden reservar online (el cliente tiene que consultar por WhatsApp).
   minNoticeMinutes: 60,
@@ -49,6 +54,18 @@ export function getMaxBookingDate(today) {
   d.setUTCDate(d.getUTCDate() + CONFIG.maxDaysAhead);
   const byDays = d.toISOString().slice(0, 10);
   return CONFIG.bookableUntil && CONFIG.bookableUntil > byDays ? CONFIG.bookableUntil : byDays;
+}
+
+// Horarios configurados para una fecha (YYYY-MM-DD): los del día de la semana
+// menos los que estén en `excludedSlots` para esa fecha.
+export function getSlotsForDate(date) {
+  const dayOfWeek = new Date(date + "T00:00:00Z").getUTCDay();
+  const excluded = new Set(
+    (CONFIG.excludedSlots || [])
+      .filter((r) => date >= r.from && date <= r.to)
+      .flatMap((r) => r.times)
+  );
+  return getDaySlots(CONFIG.businessHours[dayOfWeek]).filter((t) => !excluded.has(t));
 }
 
 // Devuelve la lista de horarios disponibles para un día, ya sea que esté
