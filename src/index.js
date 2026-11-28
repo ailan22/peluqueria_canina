@@ -1,4 +1,4 @@
-import { CONFIG, getDaySlots, getHoliday, getMaxBookingDate } from "./config.js";
+import { CONFIG, getHoliday, getMaxBookingDate, getSlotsForDate } from "./config.js";
 import { createCalendarEvent, deleteCalendarEvent } from "./google-calendar.js";
 import { handleWhatsAppVerify, handleWhatsAppWebhook } from "./whatsapp.js";
 
@@ -187,12 +187,9 @@ async function getAvailableSlots(env, date) {
 //    reserva online (la web le sugiere al cliente consultar por WhatsApp).
 // Ej: [{ time: "09:30", available: true, status: "free" }, ...]
 async function getSlotsStatus(env, date) {
-  const dayOfWeek = new Date(date + "T00:00:00Z").getUTCDay();
-  const hours = CONFIG.businessHours[dayOfWeek];
+  if (getHoliday(date)) return [];
 
-  if (!hours || getHoliday(date)) return [];
-
-  const allSlots = getDaySlots(hours, CONFIG.slotDurationMinutes);
+  const allSlots = getSlotsForDate(date);
 
   const { results } = await env.DB.prepare(
     "SELECT time FROM bookings WHERE date = ? AND status = 'confirmed'"
@@ -274,9 +271,7 @@ async function createBooking(env, origin, fields, attachments = []) {
     return { error: `Ese día es feriado (${holiday}), no atendemos`, status: 400 };
   }
 
-  const dayOfWeek = new Date(date + "T00:00:00Z").getUTCDay();
-  const hours = CONFIG.businessHours[dayOfWeek];
-  if (!hours || !getDaySlots(hours).includes(time)) {
+  if (!getSlotsForDate(date).includes(time)) {
     return { error: "Horario fuera de atención", status: 400 };
   }
 
@@ -436,8 +431,7 @@ async function handleAgenda(request, env) {
     return json({ error: "Parámetro 'date' inválido (usar YYYY-MM-DD)" }, 400);
   }
 
-  const dayOfWeek = new Date(date + "T00:00:00Z").getUTCDay();
-  const daySlots = getDaySlots(CONFIG.businessHours[dayOfWeek]);
+  const daySlots = getSlotsForDate(date);
 
   const { results } = await env.DB.prepare(
     `SELECT owner_name, name, phone, race, pickup_method, service, notes, time
