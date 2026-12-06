@@ -29,10 +29,17 @@ export const CONFIG = {
     "2026-12-25": "Navidad",
     "2027-01-01": "Año Nuevo",
   },
-  // Horarios que se sacan temporalmente entre dos fechas (inclusive, YYYY-MM-DD),
-  // para cualquier día de la semana. Las reservas ya hechas en esos horarios se mantienen.
+  // Horarios que se sacan temporalmente entre dos fechas (inclusive, YYYY-MM-DD).
+  // `days` es opcional (0 = domingo … 6 = sábado); sin `days` aplica a todos los días.
+  // Las reservas ya hechas en esos horarios se mantienen.
   excludedSlots: [
     { from: "2026-11-28", to: "2027-01-31", times: ["12:30"] },
+    { from: "2026-12-01", to: "2026-12-31", days: [6], times: ["15:30", "16:00"] },
+  ],
+  // Horarios que se agregan temporalmente entre dos fechas (inclusive, YYYY-MM-DD),
+  // solo los días de la semana indicados en `days` (0 = domingo … 6 = sábado).
+  extraSlots: [
+    { from: "2026-12-01", to: "2026-12-31", days: [1, 2, 3, 4, 5], times: ["16:30", "17:30"] },
   ],
   // Anticipación mínima para reservar por la web. Los horarios libres que empiezan
   // antes de esto no se pueden reservar online (el cliente tiene que consultar por WhatsApp).
@@ -56,16 +63,22 @@ export function getMaxBookingDate(today) {
   return CONFIG.bookableUntil && CONFIG.bookableUntil > byDays ? CONFIG.bookableUntil : byDays;
 }
 
-// Horarios configurados para una fecha (YYYY-MM-DD): los del día de la semana
-// menos los que estén en `excludedSlots` para esa fecha.
+// Horarios configurados para una fecha (YYYY-MM-DD): los del día de la semana,
+// más los de `extraSlots` y menos los de `excludedSlots` para esa fecha.
+// Un día cerrado (sin businessHours) sigue cerrado aunque tenga extraSlots.
 export function getSlotsForDate(date) {
   const dayOfWeek = new Date(date + "T00:00:00Z").getUTCDay();
+  const base = getDaySlots(CONFIG.businessHours[dayOfWeek]);
+  if (base.length === 0) return [];
+  const extra = (CONFIG.extraSlots || [])
+    .filter((r) => date >= r.from && date <= r.to && (!r.days || r.days.includes(dayOfWeek)))
+    .flatMap((r) => r.times);
   const excluded = new Set(
     (CONFIG.excludedSlots || [])
-      .filter((r) => date >= r.from && date <= r.to)
+      .filter((r) => date >= r.from && date <= r.to && (!r.days || r.days.includes(dayOfWeek)))
       .flatMap((r) => r.times)
   );
-  return getDaySlots(CONFIG.businessHours[dayOfWeek]).filter((t) => !excluded.has(t));
+  return [...new Set([...base, ...extra])].filter((t) => !excluded.has(t)).sort();
 }
 
 // Devuelve la lista de horarios disponibles para un día, ya sea que esté
