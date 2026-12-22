@@ -65,7 +65,7 @@
       const data = await res.json();
 
       if (data.holiday) {
-        showTimeMessage(`Feriado (${data.holiday}): ese día no atendemos`);
+        showTimeMessage(`${data.holiday}: ese día no atendemos`);
         return;
       }
 

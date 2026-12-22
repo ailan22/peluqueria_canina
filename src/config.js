@@ -29,6 +29,11 @@ export const CONFIG = {
     "2026-12-25": "Navidad",
     "2027-01-01": "Año Nuevo",
   },
+  // Días cerrados entre dos fechas (inclusive, YYYY-MM-DD), ej: licencia/vacaciones.
+  // Funcionan como feriados: no se atiende y no se puede reservar.
+  closedRanges: [
+    { from: "2027-01-01", to: "2027-01-10", name: "Licencia" },
+  ],
   // Horarios que se sacan temporalmente entre dos fechas (inclusive, YYYY-MM-DD).
   // `days` es opcional (0 = domingo … 6 = sábado); sin `days` aplica a todos los días.
   // Las reservas ya hechas en esos horarios se mantienen.
@@ -49,9 +54,12 @@ export const CONFIG = {
   adminKeyEnvVar: "ADMIN_KEY",
 };
 
-// Nombre del feriado si la fecha (YYYY-MM-DD) es feriado, o null.
+// Nombre del feriado (o del cierre de `closedRanges`) si la fecha (YYYY-MM-DD)
+// no se atiende, o null.
 export function getHoliday(date) {
-  return CONFIG.holidays[date] || null;
+  if (CONFIG.holidays[date]) return CONFIG.holidays[date];
+  const closed = (CONFIG.closedRanges || []).find((r) => date >= r.from && date <= r.to);
+  return closed ? closed.name : null;
 }
 
 // Última fecha reservable (YYYY-MM-DD): la mayor entre hoy + maxDaysAhead y

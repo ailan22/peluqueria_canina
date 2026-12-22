@@ -1,0 +1,145 @@
+{{- /* Aviso de licencia: modal con foto que aparece al entrar al sitio (una vez por sesión).
+       Se configura en [params.licencia] de hugo.toml (activo, desde, hasta). El navegador lo deja
+       de mostrar solo después de `hasta`. Para verlo fuera de fecha (pruebas): agregar ?licencia a la URL.
+       Los días de licencia en la agenda se cierran aparte, en `closedRanges` de src/config.js. */ -}}
+{{- with site.Params.licencia -}}
+{{- if .activo -}}
+{{- $desde := time.AsTime .desde -}}
+{{- $hasta := time.AsTime .hasta -}}
+<div id="licencia-modal" class="licencia-modal" data-hasta="{{ .hasta }}" hidden>
+  <div class="licencia-modal__overlay" data-licencia-close></div>
+  <div class="licencia-modal__content" role="dialog" aria-modal="true" aria-labelledby="licencia-title">
+    <button type="button" class="licencia-modal__x" aria-label="Cerrar" data-licencia-close>&times;</button>
+    <img class="licencia-modal__foto" src="/images/licencia.jpg" alt="Perrito de vacaciones en la playa con lentes de sol y un jugo" width="1086" height="1448">
+    <div class="licencia-modal__texto">
+      <h2 id="licencia-title">¡Nos vamos de licencia!</h2>
+      <p>Del {{ $desde.Day }} al {{ $hasta.Day }} de enero no atendemos. Volvemos el {{ ($hasta.AddDate 0 0 1).Day }} de enero 🐾.</p>
+      <p>Pueden seguir haciendo reservas con normalidad para los demás días.</p>
+      <button type="button" class="licencia-modal__btn" data-licencia-close>Entendido</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .licencia-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .licencia-modal[hidden] { display: none; }
+  .licencia-modal__overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    animation: licencia-fade 0.25s ease-out;
+  }
+  .licencia-modal__content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    width: 100%;
+    max-width: 400px;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    animation: licencia-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .licencia-modal__foto {
+    display: block;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    flex: 1 1 auto;
+    object-fit: cover;
+    object-position: center top;
+  }
+  .licencia-modal__texto {
+    flex: none;
+    padding: 1rem 1.25rem 1.25rem;
+    text-align: center;
+  }
+  .licencia-modal__texto h2 {
+    margin: 0 0 0.4rem;
+    color: #e15df3;
+    font-size: 1.8rem;
+  }
+  .licencia-modal__texto p {
+    margin: 0 0 1rem;
+    color: #444;
+    font-size: 1.5rem;
+  }
+  .licencia-modal__btn {
+    width: 100%;
+    padding: 0.7rem 1.6rem;
+    border: none;
+    border-radius: 6px;
+    background: #e15df3;
+    color: #fff;
+    font-size: 1.3rem;
+    cursor: pointer;
+  }
+  .licencia-modal__x {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    color: #333;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  @keyframes licencia-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes licencia-pop {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .licencia-modal__overlay, .licencia-modal__content { animation: none; }
+  }
+</style>
+
+<script>
+  (function () {
+    var modal = document.getElementById("licencia-modal");
+    if (!modal) return;
+
+    var forzar = /[?&]licencia\b/.test(location.search);
+    var d = new Date();
+    var hoy = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (!forzar && hoy > modal.dataset.hasta) return;
+
+    var KEY = "licencia-visto-" + modal.dataset.hasta;
+    try {
+      if (!forzar && sessionStorage.getItem(KEY)) return;
+    } catch (e) {}
+
+    function cerrar() {
+      modal.hidden = true;
+      document.body.style.overflow = "";
+      try { sessionStorage.setItem(KEY, "1"); } catch (e) {}
+    }
+
+    modal.querySelectorAll("[data-licencia-close]").forEach(function (el) {
+      el.addEventListener("click", cerrar);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !modal.hidden) cerrar();
+    });
+
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+  })();
+</script>
+{{- end -}}
+{{- end -}}

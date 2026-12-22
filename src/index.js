@@ -268,7 +268,7 @@ async function createBooking(env, origin, fields, attachments = []) {
 
   const holiday = getHoliday(date);
   if (holiday) {
-    return { error: `Ese día es feriado (${holiday}), no atendemos`, status: 400 };
+    return { error: `Ese día no atendemos (${holiday})`, status: 400 };
   }
 
   if (!getSlotsForDate(date).includes(time)) {

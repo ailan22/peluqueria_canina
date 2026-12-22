@@ -76,6 +76,14 @@ enableEmoji = true
     # Aunque quede en true, solo se ve del 3 de noviembre al 2 de enero (para probarla: /?navidad).
     navidad = true
 
+    # Modal "¡Estamos de licencia!" con foto (static/images/licencia.jpg), en todas las páginas.
+    # Se deja de mostrar solo después de `hasta` (para probarlo: /?licencia).
+    # Los turnos de esos días se cierran aparte, en `closedRanges` de src/config.js.
+    [params.licencia]
+    activo = true
+    desde = "2027-01-01"
+    hasta = "2027-01-10"
+
     [params.footer]
     # Show contact icons for email/phone (if specified) in the footer of the page
     showContactIcons = false
