@@ -179,3 +179,6 @@
 {{- /* Decoraciones de temporada (solo en el home). Se apagan con `halloween = false` / `navidad = false` en hugo.toml */ -}}
 {{ if and .IsHome site.Params.halloween }}{{ partial "halloween.html" . }}{{ end }}
 {{ if and .IsHome site.Params.navidad }}{{ partial "navidad.html" . }}{{ end }}
+
+{{- /* Aviso de licencia (vacaciones). Se configura en [params.licencia] de hugo.toml */ -}}
+{{ partial "licencia.html" . }}
